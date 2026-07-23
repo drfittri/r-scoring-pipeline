@@ -1,0 +1,77 @@
+SCORING RUN HELD
+==============================================================================
+
+To          Senior Analyst (pending sign-off)
+From        M. F. F. Fauzi
+Client      Northgate Communications
+Cohort      B (1,407 records delivered)
+Model       churn_propensity version 1.1.0
+Run         churn_propensity-B-20260723T121039Z at 2026-07-23 12:10:39 UTC
+
+------------------------------------------------------------------------------
+STATUS
+------------------------------------------------------------------------------
+
+1 of 6 pre-handoff checks failed. No client deck or workbook has been
+written for this cohort. The scoring output exists and is retained, but it is
+not released.
+
+------------------------------------------------------------------------------
+CHECKS THAT FAILED
+------------------------------------------------------------------------------
+
+3. Distribution drift
+   observed   score PSI 0.136; worst feature Contract PSI 0.456
+   criterion  PSI below 0.10
+   detail     score distribution PSI 0.136 against the reference; largest feature movement is Contract at 0.456
+
+------------------------------------------------------------------------------
+WHERE THE MOVEMENT SITS
+------------------------------------------------------------------------------
+
+The largest single input movement is in Contract, at a population stability
+index of 0.456 against a review threshold of 0.10.
+
+Composition of Contract, reference against cohort:
+
+  level                     reference %     cohort %      PSI share
+  Two year                        24.8%        54.4%          0.233
+  Month-to-month                  54.4%        25.3%          0.223
+  One year                        20.8%        20.3%          0.000
+
+------------------------------------------------------------------------------
+WHAT THE SCORING OUTPUT DOES AND DOES NOT ESTABLISH
+------------------------------------------------------------------------------
+
+The checks establish that this cohort's input distribution differs from the
+distribution the model was fitted on, by a margin above the agreed release
+criterion. They do not establish the cause. A movement of this size is
+consistent with at least three explanations, which the scoring output alone
+cannot separate:
+
+  a. a genuine shift in the customer base over the period
+  b. a change in how the source system records the affected field
+  c. a defect in the extract or in the mapping applied upstream
+
+Explanations b and c would leave realised churn unchanged while lowering
+predicted risk. Explanation a would not. The distinction is testable against
+the source system and is not testable here.
+
+------------------------------------------------------------------------------
+PROPOSED NEXT ACTIONS
+------------------------------------------------------------------------------
+
+1. Ask the data owner whether the coding of Contract changed in the period
+   covered by this extract, including any migration or remapping.
+2. Reconcile the affected field against the source system for a sample of
+   records, rather than against the previous extract, which would carry the
+   same defect if one exists.
+3. Hold the retention contact list. Acting on it now would under-contact the
+   affected segment, and the size of that error is not yet known.
+4. Once the field is confirmed or corrected, rerun this configuration. No
+   change to the model is proposed at this stage.
+
+==============================================================================
+Generated automatically by the scoring pipeline at 2026-07-23 12:10:39 UTC.
+This note is the deliverable for a held run. It requires senior review before
+it is sent to the client.

@@ -1,0 +1,186 @@
+{
+  "run": {
+    "id": "churn_propensity-B-20260723T121039Z",
+    "timestamp_utc": "2026-07-23 12:10:39 UTC",
+    "status": "held",
+    "analyst": "M. F. F. Fauzi",
+    "awaiting_review_by": "Senior Analyst (pending sign-off)"
+  },
+  "client": {
+    "name": "Northgate Communications",
+    "engagement": "Monthly churn propensity scoring"
+  },
+  "model": {
+    "id": "churn_propensity",
+    "version": "1.1.0",
+    "supersedes": "1.0.0",
+    "estimator": "stats::glm, binomial family, logit link",
+    "formula": "churn ~ tenure + Contract + InternetService + PaymentMethod + MonthlyCharges + TotalCharges + OnlineSecurity + TechSupport + PaperlessBilling + SeniorCitizen + Dependents + MultipleLines + StreamingTV + DeviceProtection",
+    "previous_formula": "churn ~ tenure + Contract + MonthlyCharges + InternetService",
+    "training_records": 3164,
+    "reference_records": 1055,
+    "reference_auc": 0.8362,
+    "reference_auc_ci": [0.8104, 0.8621],
+    "reference_event_rate": 0.2768
+  },
+  "inputs": {
+    "configuration": {
+      "path": "config/run_config.yml",
+      "sha256_16": "4da5af9739d4ab49"
+    },
+    "training_frame": {
+      "path": "data/train_reference.csv",
+      "sha256_16": "aa74c9a18640fba2",
+      "rows": 4219
+    },
+    "cohort": {
+      "path": "data/cohort_B.csv",
+      "sha256_16": "0c2bd565d443e292",
+      "label": "B",
+      "rows_delivered": 1407
+    },
+    "outcomes": null
+  },
+  "parameters": {
+    "decision_threshold": 0.5,
+    "risk_tiers": 10,
+    "action_tiers": 3,
+    "psi_warn": 0.1,
+    "psi_fail": 0.25,
+    "auc_drop_warn": 0.03,
+    "auc_drop_fail": 0.05,
+    "sparse_support_min_n": 20,
+    "small_cell_threshold": 5,
+    "seed": 20260723
+  },
+  "row_accounting": {
+    "delivered": 1407,
+    "scored": 1407,
+    "missing_scores": 0,
+    "flagged_for_contact": 242
+  },
+  "input_contract": [
+    {
+      "clause": "required_columns",
+      "status": "PASS",
+      "detail": "all 20 declared columns present"
+    },
+    {
+      "clause": "unique_key",
+      "status": "PASS",
+      "detail": "0 duplicated values of customer_id"
+    },
+    {
+      "clause": "range_tenure",
+      "status": "PASS",
+      "detail": "0 values outside [0, 100]"
+    },
+    {
+      "clause": "range_MonthlyCharges",
+      "status": "PASS",
+      "detail": "0 values outside [0, 200]"
+    },
+    {
+      "clause": "range_TotalCharges",
+      "status": "PASS",
+      "detail": "0 values outside [0, 12000]"
+    },
+    {
+      "clause": "levels_Contract",
+      "status": "PASS",
+      "detail": "3 of 3 permitted levels present"
+    },
+    {
+      "clause": "levels_InternetService",
+      "status": "PASS",
+      "detail": "3 of 3 permitted levels present"
+    },
+    {
+      "clause": "missingness",
+      "status": "PASS",
+      "detail": "highest column missingness 0.00% (customer_id); limit 2.00%"
+    }
+  ],
+  "quality_control": [
+    {
+      "n": 1,
+      "check": "Completeness",
+      "family": "pre-handoff",
+      "status": "PASS",
+      "statistic": "1407 of 1407 scored",
+      "criterion": "every delivered record carries a score",
+      "detail": "1407 delivered, 1407 scored, 0 unscored, 0 missing scores"
+    },
+    {
+      "n": 2,
+      "check": "Score validity",
+      "family": "pre-handoff",
+      "status": "PASS",
+      "statistic": "0 duplicate ids, 0 out of range",
+      "criterion": "unique identifiers; scores within [0, 1]",
+      "detail": "score range 0.0005 to 0.7907"
+    },
+    {
+      "n": 3,
+      "check": "Distribution drift",
+      "family": "pre-handoff",
+      "status": "FAIL",
+      "statistic": "score PSI 0.136; worst feature Contract PSI 0.456",
+      "criterion": "PSI below 0.10",
+      "detail": "score distribution PSI 0.136 against the reference; largest feature movement is Contract at 0.456"
+    },
+    {
+      "n": 4,
+      "check": "Training support",
+      "family": "pre-handoff",
+      "status": "PASS",
+      "statistic": "0 records on thin support",
+      "criterion": "at least 20 training records behind every scored level",
+      "detail": "every level present in the cohort carries adequate training support"
+    },
+    {
+      "n": 5,
+      "check": "Rank stability",
+      "family": "pre-handoff",
+      "status": "PASS",
+      "statistic": "3.1% cross the threshold",
+      "criterion": "below 5%",
+      "detail": "3.1% of records receive a different decision under version 1.1.0 than under version 1.0.0 at a threshold of 0.50"
+    },
+    {
+      "n": 6,
+      "check": "Disclosure guard",
+      "family": "pre-handoff",
+      "status": "PASS",
+      "statistic": "0 identifier-shaped columns, 0 small cells",
+      "criterion": "no identifier-shaped export column; no reported cell below 5",
+      "detail": "the scoring export carries the client key and 5 derived columns; smallest risk tier holds 60 records"
+    }
+  ],
+  "quality_control_summary": {
+    "pre_handoff_pass": 5,
+    "pre_handoff_warn": 0,
+    "pre_handoff_fail": 1,
+    "release_gate": "closed"
+  },
+  "outputs": {
+    "deck": null,
+    "workbook": null,
+    "qc_report": {
+      "artefact": "qc_report",
+      "path": "outputs/qc/churn_propensity-B-20260723T121039Z_qc.html",
+      "sha256_16": "c8a5f9667ae9dff0"
+    },
+    "escalation": {
+      "artefact": "escalation",
+      "path": "outputs/escalations/churn_propensity-B-20260723T121039Z_escalation.txt",
+      "sha256_16": "d38b2eb605cce692"
+    },
+    "manifest": null
+  },
+  "environment": {
+    "r_version": "4.5.1",
+    "platform": "aarch64-apple-darwin20",
+    "packages": ["2.0.0", "0.7.4", "0.9.11", "4.2.8", "1.19.0.1", "2.3.12", "0.6.39", "2.0.0"]
+  }
+}

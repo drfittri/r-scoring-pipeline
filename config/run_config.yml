@@ -1,0 +1,104 @@
+# ==============================================================================
+# SCORING RUN CONFIGURATION
+# ==============================================================================
+# One file governs one run. Nothing that changes between runs is hard-coded in
+# the R modules. The hash of this file is recorded in the run manifest, so a
+# run can be reproduced from the manifest alone.
+# ==============================================================================
+
+client:
+  name: "Northgate Communications"
+  engagement: "Monthly churn propensity scoring"
+  analyst: "M. F. F. Fauzi"
+  reviewer: "Senior Analyst (pending sign-off)"
+
+model:
+  id: "churn_propensity"
+  version: "1.1.0"
+  previous_version: "1.0.0"          # used by the rank-stability check
+  outcome: "churn"
+  positive_label: "customer churned within the observation window"
+  formula: >
+    churn ~ tenure + Contract + InternetService + PaymentMethod +
+    MonthlyCharges + TotalCharges + OnlineSecurity + TechSupport +
+    PaperlessBilling + SeniorCitizen + Dependents + MultipleLines +
+    StreamingTV + DeviceProtection
+  previous_formula: >
+    churn ~ tenure + Contract + MonthlyCharges + InternetService
+
+data:
+  train_reference: "data/train_reference.csv"
+  cohort_dir: "data"
+  id_column: "customer_id"
+
+# ---- input data contract ----------------------------------------------------
+# Enforced before any model is fitted or applied. A contract breach halts the
+# run; it is not repaired silently.
+contract:
+  required_columns:
+    - customer_id
+    - gender
+    - SeniorCitizen
+    - Partner
+    - Dependents
+    - tenure
+    - PhoneService
+    - MultipleLines
+    - InternetService
+    - OnlineSecurity
+    - OnlineBackup
+    - DeviceProtection
+    - TechSupport
+    - StreamingTV
+    - StreamingMovies
+    - Contract
+    - PaperlessBilling
+    - PaymentMethod
+    - MonthlyCharges
+    - TotalCharges
+  numeric_ranges:
+    tenure:         [0, 100]
+    MonthlyCharges: [0, 200]
+    TotalCharges:   [0, 12000]
+  allowed_levels:
+    Contract:        ["Month-to-month", "One year", "Two year"]
+    InternetService: ["DSL", "Fiber optic", "No"]
+  unique_key: "customer_id"
+  max_missing_proportion: 0.02
+
+# ---- quality-control thresholds ---------------------------------------------
+# Population stability index bands follow the conventional operational reading
+# used in credit and marketing scorecards: below 0.10 stable, 0.10 to 0.25
+# warrants review, above 0.25 warrants investigation before release.
+qc:
+  psi_warn: 0.10
+  psi_fail: 0.25
+  psi_bins: 10
+  feature_psi_top_n: 8
+  auc_drop_warn: 0.03            # absolute AUC loss against the training run
+  auc_drop_fail: 0.05
+  calibration_deciles: 10
+  hosmer_lemeshow_alpha: 0.05
+  sparse_support_min_n: 20       # training records behind a scored level
+  rank_stability_warn: 0.05      # proportion crossing the decision threshold
+  rank_stability_fail: 0.10
+  small_cell_threshold: 5
+  identifier_patterns: ["_id$", "^id$", "name", "email", "phone", "nric", "postcode"]
+
+# ---- decisioning ------------------------------------------------------------
+scoring:
+  decision_threshold: 0.50
+  risk_tiers: 10                  # deciles of predicted risk
+  action_tiers: 3                 # top n deciles flagged for retention contact
+
+# ---- output -----------------------------------------------------------------
+output:
+  deck_template: "assets/template.pptx"
+  deck_dir: "outputs/decks"
+  workbook_dir: "outputs/workbooks"
+  qc_dir: "outputs/qc"
+  manifest_dir: "outputs/manifests"
+  figure_dir: "outputs/figures"
+  model_dir: "outputs/models"
+  escalation_dir: "outputs/escalations"
+  halt_on_fail: true              # no client deliverable is written on a FAIL

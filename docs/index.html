@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>r-scoring-pipeline</title>
+<meta name="description" content="An R pipeline that scores a prepared client cohort, quality-checks the scoring output, and writes a client-ready deck. When a check fails it escalates instead of shipping.">
+<style>
+:root{
+  --ink:#1c2126; --ink-2:#39424a; --grey:#68727a; --teal:#0e5f7a; --teal-2:#0b4c62;
+  --amber:#b45309; --line:#dfe6ea; --bg:#ffffff; --soft:#f5f8f9; --code:#f2f6f7;
+  --pass-bg:#dff0e6; --pass-fg:#256647; --warn-bg:#fbe8cf; --warn-fg:#96450a;
+  --fail-bg:#f7d6d6; --fail-fg:#8f1e1e;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ink:#e9eef2; --ink-2:#c2ccd3; --grey:#93a0a8; --teal:#79c2da; --teal-2:#a5d8e8;
+    --amber:#e08a3c; --line:#2a333a; --bg:#12171b; --soft:#181f24; --code:#1a2228;
+    --pass-bg:#17352a; --pass-fg:#7fd3a6; --warn-bg:#3a2a12; --warn-fg:#e5a95f;
+    --fail-bg:#3a1b1b; --fail-fg:#f0908f;
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#e9eef2; --ink-2:#c2ccd3; --grey:#93a0a8; --teal:#79c2da; --teal-2:#a5d8e8;
+  --amber:#e08a3c; --line:#2a333a; --bg:#12171b; --soft:#181f24; --code:#1a2228;
+  --pass-bg:#17352a; --pass-fg:#7fd3a6; --warn-bg:#3a2a12; --warn-fg:#e5a95f;
+  --fail-bg:#3a1b1b; --fail-fg:#f0908f;
+}
+:root[data-theme="light"]{
+  --ink:#1c2126; --ink-2:#39424a; --grey:#68727a; --teal:#0e5f7a; --teal-2:#0b4c62;
+  --amber:#b45309; --line:#dfe6ea; --bg:#ffffff; --soft:#f5f8f9; --code:#f2f6f7;
+  --pass-bg:#dff0e6; --pass-fg:#256647; --warn-bg:#fbe8cf; --warn-fg:#96450a;
+  --fail-bg:#f7d6d6; --fail-fg:#8f1e1e;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:940px;margin:0 auto;padding:0 22px}
+a{color:var(--teal);text-decoration:none;border-bottom:1px solid transparent}
+a:hover{border-bottom-color:currentColor}
+
+/* hero */
+header{padding:64px 0 40px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:var(--amber);font-weight:700;margin:0 0 12px}
+h1{font-size:clamp(30px,5.2vw,44px);line-height:1.14;letter-spacing:-.9px;margin:0 0 16px;color:var(--teal)}
+.thesis{font-size:clamp(17px,2.4vw,20px);line-height:1.45;color:var(--ink);max-width:46em;margin:0 0 14px;font-weight:600}
+.lede{font-size:16.5px;color:var(--ink-2);max-width:44em;margin:0 0 26px}
+.links{display:flex;flex-wrap:wrap;gap:10px}
+.btn{
+  display:inline-block;font-size:14px;font-weight:600;padding:9px 16px;border-radius:5px;
+  border:1px solid var(--line);color:var(--ink);background:var(--soft)
+}
+.btn:hover{border-color:var(--teal);color:var(--teal)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.primary:hover{background:var(--teal-2);border-color:var(--teal-2);color:#fff}
+
+/* sections */
+section{padding:48px 0;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+h2{font-size:25px;letter-spacing:-.4px;margin:0 0 6px;color:var(--teal)}
+h3{font-size:16.5px;margin:30px 0 8px;color:var(--ink)}
+.sub{color:var(--grey);font-size:15px;margin:0 0 22px;max-width:44em}
+p{max-width:44em;margin:0 0 14px;color:var(--ink-2)}
+p strong,li strong{color:var(--ink)}
+ul{max-width:44em;padding-left:20px;color:var(--ink-2)}
+li{margin-bottom:7px}
+li::marker{color:var(--amber)}
+
+/* figures */
+figure{margin:22px 0}
+figure img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:6px}
+figcaption{font-size:13.5px;color:var(--grey);margin-top:9px;max-width:44em}
+
+/* code */
+pre{
+  background:var(--code);border:1px solid var(--line);border-radius:6px;
+  padding:16px 18px;overflow-x:auto;font-size:12.8px;line-height:1.62;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);
+}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;
+     background:var(--code);padding:1.5px 5px;border-radius:3px}
+pre code{background:none;padding:0;font-size:inherit}
+.fail-line{color:#c0392b;font-weight:700}
+@media (prefers-color-scheme: dark){.fail-line{color:#f0908f}}
+
+/* tables */
+.scroll{overflow-x:auto;margin:18px 0}
+table{border-collapse:collapse;width:100%;font-size:14.2px;min-width:520px}
+th{
+  text-align:left;font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:var(--teal);
+  border-bottom:1.5px solid var(--line);padding:9px 11px;font-weight:700;white-space:nowrap
+}
+td{padding:9px 11px;border-bottom:1px solid var(--line);color:var(--ink-2);vertical-align:top}
+td strong{color:var(--ink)}
+tbody tr:last-child td{border-bottom:0}
+.n{color:var(--grey);width:30px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.badge{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.5px;padding:2px 7px;border-radius:3px}
+.badge.pass{background:var(--pass-bg);color:var(--pass-fg)}
+.badge.warn{background:var(--warn-bg);color:var(--warn-fg)}
+.badge.fail{background:var(--fail-bg);color:var(--fail-fg)}
+
+/* callouts */
+.note{
+  border-left:3px solid var(--amber);background:var(--soft);padding:14px 18px;
+  border-radius:0 5px 5px 0;margin:20px 0;max-width:46em
+}
+.note p:last-child{margin-bottom:0}
+.note .t{font-weight:700;color:var(--ink);display:block;margin-bottom:5px;font-size:14.5px}
+
+/* flow */
+.flow{
+  background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:18px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.4px;line-height:1.75;
+  overflow-x:auto;white-space:pre;color:var(--ink-2);margin:18px 0
+}
+.flow b{color:var(--amber)}
+
+/* footer */
+footer{padding:36px 0 64px;color:var(--grey);font-size:14px}
+footer a{color:var(--teal)}
+
+/* theme toggle */
+#tt{
+  position:fixed;top:16px;right:16px;z-index:9;background:var(--soft);color:var(--ink);
+  border:1px solid var(--line);border-radius:5px;padding:6px 11px;font-size:12.5px;cursor:pointer;
+  font-family:inherit
+}
+#tt:hover{border-color:var(--teal);color:var(--teal)}
+</style>
+</head>
+<body>
+<button id="tt" type="button">Theme</button>
+
+<header>
+  <div class="wrap">
+    <p class="eyebrow">R &middot; scoring pipeline &middot; automated reporting</p>
+    <h1>r-scoring-pipeline</h1>
+    <p class="thesis">A model run is not finished when the scores exist. It is finished when someone has established that the scores are fit to send.</p>
+    <p class="lede">A parameterised R pipeline that scores a prepared client cohort, runs eight automated checks against the scoring output, and writes a client-ready PowerPoint deck, an Excel workbook and a run manifest. When a check fails, it writes an escalation note to the senior analyst instead of a client deliverable.</p>
+    <div class="links">
+      <a class="btn primary" href="https://github.com/drfittri/r-scoring-pipeline">Source on GitHub</a>
+      <a class="btn" href="assets/deck-cohort-A.pdf">The generated deck (PDF)</a>
+      <a class="btn" href="qc-cohort-A.html">QC report: released run</a>
+      <a class="btn" href="qc-cohort-B.html">QC report: held run</a>
+    </div>
+  </div>
+</header>
+
+<section id="deliverable">
+  <div class="wrap">
+    <h2>The deliverable</h2>
+    <p class="sub">Eleven slides, written by <code>R/06_report_pptx.R</code> from the scoring output. No number, table or figure in the deck was typed by a person, so the deck cannot state something the run did not produce.</p>
+
+    <figure>
+      <img src="assets/slide-02.png" alt="Executive summary slide showing cohort size, mean predicted risk, the contact list and the quality-control status">
+      <figcaption>Every figure on this slide is injected from the run, including the sentence reporting how many checks cleared.</figcaption>
+    </figure>
+
+    <figure>
+      <img src="assets/slide-08.png" alt="Quality control slide listing eight checks with pass, warn and fail verdicts, the observed statistic and the release criterion">
+      <figcaption>The quality-control table travels inside the client deck rather than beside it. A reader who sees the recommendation also sees the checks that cleared it, the statistic behind each verdict, and the one check carrying a review flag.</figcaption>
+    </figure>
+
+    <figure>
+      <img src="assets/slide-05.png" alt="Risk tier chart with the top three tiers highlighted as the recommended contact list, beside a table of tier volumes and mean risk">
+      <figcaption>Tier boundaries are fixed on the reference distribution rather than recomputed within each cohort, so a tier carries the same meaning between runs and month-on-month comparison remains valid.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="pipeline">
+  <div class="wrap">
+    <h2>Where the checks sit</h2>
+    <p class="sub">The quality-control step sits between the scores and the deliverable, not after it.</p>
+
+<div class="flow">contract  ->  fit  ->  score  ->  <b>QUALITY CONTROL</b>  ->  <b>gate</b>
+                                                        |
+                                       gate open -------+------- gate closed
+                                             |                        |
+                                  deck, workbook,             escalation note,
+                                    QC report, manifest        QC report, manifest</div>
+
+    <p>A run that fails cannot produce a client deck, because the deck is written on the far side of the gate. The process exits 0 on a released run and 1 on a held one, so a scheduler treats a held run as a failed job rather than a completed one.</p>
+  </div>
+</section>
+
+<section id="checks">
+  <div class="wrap">
+    <h2>The eight checks</h2>
+    <p class="sub">The checks separate into two families, and the distinction is what allows the framework to run in production. Calibration and discrimination are the checks an analyst reaches for first, and neither is computable at the moment a cohort is scored, because the outcome has not happened yet.</p>
+
+    <h3>Pre-handoff: executable without outcomes, and gating release</h3>
+    <div class="scroll">
+    <table>
+      <thead><tr><th class="n">#</th><th>Check</th><th>What it interrogates</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td><strong>Completeness</strong></td><td>Every delivered record carries a score; no silent row loss between delivery and output</td></tr>
+        <tr><td class="n">2</td><td><strong>Score validity</strong></td><td>Unique identifiers; scores within the unit interval</td></tr>
+        <tr><td class="n">3</td><td><strong>Distribution drift</strong></td><td>Population stability index of the score against the reference, and of every predictor against the training frame</td></tr>
+        <tr><td class="n">4</td><td><strong>Training support</strong></td><td>Whether any scored record lands on a factor level the model saw too few times to have learned from</td></tr>
+        <tr><td class="n">5</td><td><strong>Rank stability</strong></td><td>Proportion of records receiving a different decision under the current model version than under the version it supersedes</td></tr>
+        <tr><td class="n">6</td><td><strong>Disclosure guard</strong></td><td>Identifier-shaped columns in the export; cells below the small-cell threshold</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3>Back-test: requiring matured outcomes, and reporting on the model</h3>
+    <div class="scroll">
+    <table>
+      <thead><tr><th class="n">#</th><th>Check</th><th>What it interrogates</th></tr></thead>
+      <tbody>
+        <tr><td class="n">7</td><td><strong>Calibration</strong></td><td>Decile table of predicted against realised risk; Hosmer and Lemeshow test</td></tr>
+        <tr><td class="n">8</td><td><strong>Discrimination</strong></td><td>AUC with confidence interval, against the AUC recorded at validation</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p>Thresholds are declared in <code>config/run_config.yml</code> rather than embedded in the code, and the configuration digest is recorded in the manifest, so a threshold cannot be moved between runs without leaving a trace. The population stability bands follow the operational reading conventional in scorecard work: below 0.10 stable, 0.10 to 0.25 warranting review, above 0.25 warranting investigation before release.</p>
+  </div>
+</section>
+
+<section id="fault">
+  <div class="wrap">
+    <h2>The caught fault</h2>
+    <p class="sub">Two cohorts ship with the repository. Cohort A is clean. Cohort B carries a realistic upstream defect, introduced in the cohort-construction script and documented nowhere else: a billing-system migration has relabelled a subset of month-to-month accounts as two-year contracts.</p>
+
+    <p>Contract type is the strongest single predictor in this model, so the recode lowers predicted risk while leaving realised churn untouched. The quality-control module has no knowledge of the fault and must detect it from the scoring output alone.</p>
+
+<pre><code>$ Rscript run_pipeline.R --cohort B
+
+[3/6] quality control of the scoring output
+
+      1. Completeness         pre-handoff  PASS   1407 of 1407 scored
+      2. Score validity       pre-handoff  PASS   0 duplicate ids, 0 out of range
+<span class="fail-line">      3. Distribution drift   pre-handoff  FAIL   score PSI 0.136; worst feature Contract PSI 0.456</span>
+      4. Training support     pre-handoff  PASS   0 records on thin support
+      5. Rank stability       pre-handoff  PASS   3.1% cross the threshold
+      6. Disclosure guard     pre-handoff  PASS   0 identifier-shaped columns, 0 small cells
+
+[5/6] release gate CLOSED, no client deliverable written
+      escalation outputs/escalations/churn_propensity-B-...-escalation.txt</code></pre>
+
+    <p>Per-feature stability locates the movement rather than only announcing it. The escalation note reports where it sits:</p>
+
+<pre><code>Composition of Contract, reference against cohort:
+
+  level                     reference %     cohort %      PSI share
+  Two year                        24.8%        54.4%          0.233
+  Month-to-month                  54.4%        25.3%          0.223
+  One year                        20.8%        20.3%          0.000</code></pre>
+
+    <div class="note">
+      <span class="t">What the note claims, and what it does not</span>
+      <p>A movement of this size is consistent with a genuine shift in the customer base, with a change in how the source system records the field, or with a defect in the extract. The scoring output cannot separate those three, and the note says so rather than asserting a diagnosis it cannot support. It then proposes reconciliation against the source system, which is the test that can separate them.</p>
+    </div>
+
+    <h3>What the fault would have cost</h3>
+    <p>The repository also carries the same 1,407 customers with the contract field as it should have arrived. Nothing else differs, so the comparison is controlled. That file is not available to the pipeline at scoring time and plays no part in detection; it exists to quantify the consequence of shipping a run the gate would have stopped.</p>
+
+    <div class="scroll">
+    <table>
+      <thead><tr><th></th><th class="num">Delivered as corrected</th><th class="num">Delivered with the fault</th></tr></thead>
+      <tbody>
+        <tr><td>Mean predicted risk</td><td class="num">25.5%</td><td class="num">19.0%</td></tr>
+        <tr><td>Realised churn</td><td class="num">26.4%</td><td class="num">26.4%</td></tr>
+        <tr><td>AUC</td><td class="num">0.851</td><td class="num">0.824</td></tr>
+        <tr><td>Hosmer and Lemeshow p</td><td class="num">0.131 <span class="badge pass">PASS</span></td><td class="num">&lt; 0.001 <span class="badge fail">FAIL</span></td></tr>
+        <tr><td><strong>Customers on the contact list</strong></td><td class="num"><strong>424</strong></td><td class="num"><strong>242</strong></td></tr>
+        <tr><td><strong>Realised churners on that list</strong></td><td class="num"><strong>253 of 372 (68.0%)</strong></td><td class="num"><strong>151 of 372 (40.6%)</strong></td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p>Discrimination degrades only modestly, which is the point worth noticing: a run judged on AUC alone would have looked acceptable. The damage sits in the calibration and therefore in the contact list, which loses 182 customers, among them 102 who went on to churn.</p>
+  </div>
+</section>
+
+<section id="manifest">
+  <div class="wrap">
+    <h2>How a run is documented</h2>
+    <p class="sub">Every run writes a manifest, whether it released or was held. Digests are recorded for the configuration and for every input and output file, so a later claim about which delivery produced which deck is verifiable rather than remembered.</p>
+
+<pre><code>{
+  "run": {
+    "id": "churn_propensity-A-20260723T121035Z",
+    "timestamp_utc": "2026-07-23 12:10:35 UTC",
+    "status": "released",
+    "analyst": "M. F. F. Fauzi",
+    "awaiting_review_by": "Senior Analyst (pending sign-off)"
+  },
+  "model": {
+    "id": "churn_propensity",
+    "version": "1.1.0",
+    "supersedes": "1.0.0",
+    "estimator": "stats::glm, binomial family, logit link",
+    "training_records": 3164,
+    "reference_records": 1055,
+    "reference_auc": 0.8362,
+    "reference_auc_ci": [0.8104, 0.8621]
+  },
+  "inputs": {
+    "configuration": { "path": "config/run_config.yml", "sha256_16": "4da5af9739d4ab49" },
+    "cohort": { "path": "data/cohort_A.csv", "sha256_16": "7983c2e4cb3a7d5b", "rows_delivered": 1406 }
+  },
+  "row_accounting": { "delivered": 1406, "scored": 1406, "missing_scores": 0, "flagged_for_contact": 454 },
+  "quality_control_summary": {
+    "pre_handoff_pass": 5, "pre_handoff_warn": 1, "pre_handoff_fail": 0, "release_gate": "open"
+  }
+}</code></pre>
+
+    <p>The written procedure an analyst follows to execute a run, quality-check it and hand it off is at <a href="https://github.com/drfittri/r-scoring-pipeline/blob/main/docs/SOP.md">docs/SOP.md</a>. It states, among other things, that a threshold is never adjusted to clear a gate after the verdict has been seen, and that a deck is never edited by hand, because an edited deck no longer matches its manifest.</p>
+  </div>
+</section>
+
+<section id="run">
+  <div class="wrap">
+    <h2>Running it</h2>
+<pre><code>Rscript data-raw/00_make_cohorts.R            # once, to build the cohorts
+Rscript run_pipeline.R --cohort A             # clean delivery, gate opens
+Rscript run_pipeline.R --cohort B             # faulted delivery, gate closes
+Rscript run_pipeline.R --cohort A --backtest  # once outcomes have matured</code></pre>
+    <p>Requires R 4.3 or later with <code>tidyverse</code>, <code>officer</code>, <code>flextable</code>, <code>openxlsx</code>, <code>pROC</code>, <code>yaml</code>, <code>digest</code>, <code>jsonlite</code>, <code>broom</code> and <code>scales</code>.</p>
+  </div>
+</section>
+
+<section id="scope">
+  <div class="wrap">
+    <h2>Scope and limitations</h2>
+    <ul>
+      <li>The estimator is a main-effects logistic regression. The specification is deliberately conventional; the subject of this repository is the control layer around a scoring run, not the model inside it.</li>
+      <li>The data is the public IBM Telco customer churn extract, treated as a delivery arriving from an upstream team. Cleaning is upstream's responsibility and is not performed here.</li>
+      <li>Cohort B's fault is synthetic and its mechanism is known to the author. That the checks detect it is evidence the checks are correctly specified against a fault of this kind, not evidence that they detect faults in general.</li>
+      <li>Hosmer and Lemeshow gains power with sample size and will reject on differences too small to matter operationally. On cohort A it rejects at p = 0.006 against a mean calibration gap of 2.2 percentage points, while discrimination is maintained at an AUC of 0.847. The verdict is reported as it stands, with the statistic beside it, so a reviewer can judge the size of the departure rather than only its significance.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    MIT licensed. Built by <a href="https://github.com/drfittri">Mohd Fittri Fahmi Fauzi</a> &middot;
+    <a href="https://www.linkedin.com/in/fittrifahmi">LinkedIn</a> &middot;
+    <a href="https://github.com/drfittri/r-scoring-pipeline">repository</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var b=document.getElementById('tt'), r=document.documentElement;
+  var saved=null; try{saved=localStorage.getItem('theme')}catch(e){}
+  if(saved){r.setAttribute('data-theme',saved)}
+  b.addEventListener('click',function(){
+    var cur=r.getAttribute('data-theme');
+    if(!cur){cur=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+    var next=cur==='dark'?'light':'dark';
+    r.setAttribute('data-theme',next);
+    try{localStorage.setItem('theme',next)}catch(e){}
+  });
+})();
+</script>
+</body>
+</html>

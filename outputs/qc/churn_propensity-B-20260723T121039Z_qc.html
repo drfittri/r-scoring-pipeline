@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quality control B | run churn_propensity-B-20260723T121039Z</title>
+<style>
+:root{--ink:#1c2126;--teal:#0e5f7a;--grey:#5a636b;--line:#e2e8ec;--bg:#ffffff;--soft:#f6f8f9;}
+@media (prefers-color-scheme: dark){:root{--ink:#e8edf1;--teal:#7fc3da;--grey:#9aa5ad;--line:#2b333a;--bg:#14181c;--soft:#1b2126;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;}
+.wrap{max-width:1080px;margin:0 auto;padding:38px 22px 80px}
+h1{font-size:27px;margin:0 0 4px;color:var(--teal);letter-spacing:-.4px}
+h2{font-size:17px;margin:34px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--line)}
+p{margin:8px 0}
+.sub{color:var(--grey);font-size:14px;margin:0 0 18px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 26px;font-size:13px;color:var(--grey);
+      border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:11px 0;margin:16px 0 26px}
+.meta b{color:var(--ink);font-weight:600}
+.gate{border-radius:6px;padding:13px 16px;font-size:14.5px;font-weight:600;margin:18px 0 4px}
+.gate.open{background:#dff0e6;color:#215c3d;border-left:4px solid #2f7a52}
+.gate.closed{background:#f7d6d6;color:#7d1c1c;border-left:4px solid #a32222}
+.scroll{overflow-x:auto;margin-top:10px}
+.tbl{width:100%;min-width:640px;border-collapse:collapse;font-size:13.5px}
+.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.6px;
+        color:var(--teal);border-bottom:1.5px solid var(--line);padding:7px 9px}
+.tbl td{padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr.detail td{border-bottom:1px solid var(--line);color:var(--grey);font-size:12.5px;padding-top:0}
+.num{color:var(--grey);width:26px}
+.fam{color:var(--grey);font-size:12.5px;white-space:nowrap}
+.crit{color:var(--grey);font-size:12.5px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+.badge{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.5px;
+       padding:2px 7px;border-radius:3px;white-space:nowrap}
+.badge.pass{background:#dff0e6;color:#2f7a52}
+.badge.warn{background:#fbe8cf;color:#b45309}
+.badge.fail{background:#f7d6d6;color:#a32222}
+.barcell{width:34%}
+.bar{display:block;height:9px;border-radius:2px;background:#7fb3c4}
+.bar.warn{background:#b45309}.bar.fail{background:#a32222}
+.note{color:var(--grey);font-size:13px}
+footer{margin-top:44px;padding-top:14px;border-top:1px solid var(--line);color:var(--grey);font-size:12.5px}
+</style></head><body><div class="wrap">
+
+<h1>Quality control of the scoring output</h1>
+<p class="sub">Northgate Communications &middot; cohort B &middot; model churn_propensity version 1.1.0</p>
+
+<div class="meta">
+  <span><b>Run</b> churn_propensity-B-20260723T121039Z</span>
+  <span><b>Timestamp</b> 2026-07-23 12:10:39 UTC</span>
+  <span><b>Delivered</b> 1,407 records</span>
+  <span><b>Scored</b> 1,407 records</span>
+  <span><b>Analyst</b> M. F. F. Fauzi</span>
+</div>
+
+<div class="gate closed">Release gate closed. 1 pre-handoff check failed. No client deliverable was written; an escalation note was raised instead.</div>
+
+<h2>Check results</h2>
+<p>The pre-handoff family runs at scoring time and gates release. The back-test family requires realised outcomes and reports on the model rather than on the delivery.</p>
+<div class="scroll"><table class="tbl"><thead><tr><th>#</th><th>Check</th><th>Family</th><th>Status</th><th>Observed</th><th>Release criterion</th></tr></thead>
+<tbody><tr><td class="num">1</td><td><b>Completeness</b></td><td class="fam">pre-handoff</td><td><span class="badge pass">PASS</span></td><td class="mono">1407 of 1407 scored</td><td class="crit">every delivered record carries a score</td></tr>
+             <tr class="detail"><td></td><td colspan="5">1407 delivered, 1407 scored, 0 unscored, 0 missing scores</td></tr>
+<tr><td class="num">2</td><td><b>Score validity</b></td><td class="fam">pre-handoff</td><td><span class="badge pass">PASS</span></td><td class="mono">0 duplicate ids, 0 out of range</td><td class="crit">unique identifiers; scores within [0, 1]</td></tr>
+             <tr class="detail"><td></td><td colspan="5">score range 0.0005 to 0.7907</td></tr>
+<tr><td class="num">3</td><td><b>Distribution drift</b></td><td class="fam">pre-handoff</td><td><span class="badge fail">FAIL</span></td><td class="mono">score PSI 0.136; worst feature Contract PSI 0.456</td><td class="crit">PSI below 0.10</td></tr>
+             <tr class="detail"><td></td><td colspan="5">score distribution PSI 0.136 against the reference; largest feature movement is Contract at 0.456</td></tr>
+<tr><td class="num">4</td><td><b>Training support</b></td><td class="fam">pre-handoff</td><td><span class="badge pass">PASS</span></td><td class="mono">0 records on thin support</td><td class="crit">at least 20 training records behind every scored level</td></tr>
+             <tr class="detail"><td></td><td colspan="5">every level present in the cohort carries adequate training support</td></tr>
+<tr><td class="num">5</td><td><b>Rank stability</b></td><td class="fam">pre-handoff</td><td><span class="badge pass">PASS</span></td><td class="mono">3.1% cross the threshold</td><td class="crit">below 5%</td></tr>
+             <tr class="detail"><td></td><td colspan="5">3.1% of records receive a different decision under version 1.1.0 than under version 1.0.0 at a threshold of 0.50</td></tr>
+<tr><td class="num">6</td><td><b>Disclosure guard</b></td><td class="fam">pre-handoff</td><td><span class="badge pass">PASS</span></td><td class="mono">0 identifier-shaped columns, 0 small cells</td><td class="crit">no identifier-shaped export column; no reported cell below 5</td></tr>
+             <tr class="detail"><td></td><td colspan="5">the scoring export carries the client key and 5 derived columns; smallest risk tier holds 60 records</td></tr></tbody></table></div>
+
+<h2>Movement in the inputs since training</h2>
+<p>Population stability index by predictor, against the frame the model was fitted on. Review threshold 0.10, investigation threshold 0.25.</p>
+<div class="scroll"><table class="tbl"><thead><tr><th>Predictor</th><th>PSI</th><th>Status</th><th></th></tr></thead><tbody><tr><td>Contract</td><td class="mono">0.4557</td><td><span class="badge fail">FAIL</span></td><td class="barcell"><span class="bar fail" style="width:100.0%"></span></td></tr>
+<tr><td>TotalCharges</td><td class="mono">0.0175</td><td><span class="badge pass">PASS</span></td><td class="barcell"><span class="bar pass" style="width:3.8%"></span></td></tr>
+<tr><td>tenure</td><td class="mono">0.0132</td><td><span class="badge pass">PASS</span></td><td class="barcell"><span class="bar pass" style="width:2.9%"></span></td></tr>
+<tr><td>MonthlyCharges</td><td class="mono">0.0066</td><td><span class="badge pass">PASS</span></td><td class="barcell"><span class="bar pass" style="width:1.5%"></span></td></tr>
+<tr><td>InternetService</td><td class="mono">0.0021</td><td><span class="badge pass">PASS</span></td><td class="barcell"><span class="bar pass" style="width:0.5%"></span></td></tr>
+<tr><td>PaymentMethod</td><td class="mono">0.0019</td><td><span class="badge pass">PASS</span></td><td class="barcell"><span class="bar pass" style="width:0.4%"></span></td></tr>
+<tr><td>MultipleLines</td><td class="mono">0.0012</td><td><span class="badge pass">PASS</span></td><td class="barcell"><span class="bar pass" style="width:0.3%"></span></td></tr>
+<tr><td>SeniorCitizen</td><td class="mono">0.0012</td><td><span class="badge pass">PASS</span></td><td class="barcell"><span class="bar pass" style="width:0.3%"></span></td></tr>
+<tr><td>TechSupport</td><td class="mono">0.0010</td><td><span class="badge pass">PASS</span></td><td class="barcell"><span class="bar pass" style="width:0.2%"></span></td></tr>
+<tr><td>DeviceProtection</td><td class="mono">0.0006</td><td><span class="badge pass">PASS</span></td><td class="barcell"><span class="bar pass" style="width:0.1%"></span></td></tr>
+<tr><td>PaperlessBilling</td><td class="mono">0.0006</td><td><span class="badge pass">PASS</span></td><td class="barcell"><span class="bar pass" style="width:0.1%"></span></td></tr>
+<tr><td>StreamingTV</td><td class="mono">0.0006</td><td><span class="badge pass">PASS</span></td><td class="barcell"><span class="bar pass" style="width:0.1%"></span></td></tr>
+<tr><td>OnlineSecurity</td><td class="mono">0.0006</td><td><span class="badge pass">PASS</span></td><td class="barcell"><span class="bar pass" style="width:0.1%"></span></td></tr>
+<tr><td>Dependents</td><td class="mono">0.0003</td><td><span class="badge pass">PASS</span></td><td class="barcell"><span class="bar pass" style="width:0.1%"></span></td></tr></tbody></table></div>
+
+<h2>Composition of Contract</h2>
+             <p>Where the movement in the largest-moving predictor actually sits.</p>
+             <div class="scroll"><table class="tbl"><thead><tr><th>Level</th><th>Reference</th><th>Cohort</th><th>PSI contribution</th></tr></thead><tbody><tr><td>Two year</td><td class="mono">24.8%</td><td class="mono">54.4%</td><td class="mono">+0.2325</td></tr>
+<tr><td>Month-to-month</td><td class="mono">54.4%</td><td class="mono">25.3%</td><td class="mono">+0.2231</td></tr>
+<tr><td>One year</td><td class="mono">20.8%</td><td class="mono">20.3%</td><td class="mono">+0.0001</td></tr></tbody></table></div>
+
+<h2>Calibration on matured outcomes</h2>
+<p class="note">Outcomes for this cohort have not matured, so the back-test family did not run. Calibration and discrimination become computable once the observation window closes.</p>
+
+<h2>Input data contract</h2>
+<p>Checked on the delivery before any model was applied.</p>
+<div class="scroll"><table class="tbl"><thead><tr><th>Clause</th><th>Status</th><th>Detail</th></tr></thead><tbody><tr><td>required_columns</td><td><span class="badge pass">PASS</span></td><td>all 20 declared columns present</td></tr>
+<tr><td>unique_key</td><td><span class="badge pass">PASS</span></td><td>0 duplicated values of customer_id</td></tr>
+<tr><td>range_tenure</td><td><span class="badge pass">PASS</span></td><td>0 values outside [0, 100]</td></tr>
+<tr><td>range_MonthlyCharges</td><td><span class="badge pass">PASS</span></td><td>0 values outside [0, 200]</td></tr>
+<tr><td>range_TotalCharges</td><td><span class="badge pass">PASS</span></td><td>0 values outside [0, 12000]</td></tr>
+<tr><td>levels_Contract</td><td><span class="badge pass">PASS</span></td><td>3 of 3 permitted levels present</td></tr>
+<tr><td>levels_InternetService</td><td><span class="badge pass">PASS</span></td><td>3 of 3 permitted levels present</td></tr>
+<tr><td>missingness</td><td><span class="badge pass">PASS</span></td><td>highest column missingness 0.00% (customer_id); limit 2.00%</td></tr></tbody></table></div>
+
+<h2>Artefacts written by this run</h2>
+<div class="scroll"><table class="tbl"><thead><tr><th>Artefact</th><th>Path</th><th>SHA-256 (first 16)</th></tr></thead><tbody>
+
+
+<tr><td>escalation</td><td class="mono">outputs/escalations/churn_propensity-B-20260723T121039Z_escalation.txt</td><td class="mono">d38b2eb605cce692</td></tr>
+</tbody></table></div>
+
+<footer>
+Generated by 09_qc_report.R on 2026-07-23 12:10:39 UTC. 4.5.1, aarch64-apple-darwin20.<br>
+Configuration digest 4da5af9739d4ab49 &middot; cohort digest 0c2bd565d443e292.<br>
+This report is produced on every run, including a run that was held.
+</footer>
+</div></body></html>
