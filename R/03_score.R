@@ -3,8 +3,7 @@
 # ==============================================================================
 # Applies the fitted model to a delivered cohort under both the current and the
 # superseded model version, and assigns risk tiers. The row count of the
-# delivery is asserted through to the scoring output, so that a record cannot
-# be lost between delivery and deliverable without the run stopping.
+# delivery is asserted through to the scoring output; a mismatch halts the run.
 # ==============================================================================
 
 #' Score a delivered cohort

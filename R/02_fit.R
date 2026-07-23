@@ -2,13 +2,13 @@
 # 02_fit.R  MODEL FITTING AND REFERENCE ESTABLISHMENT
 # ==============================================================================
 # Fits the current model version and the version it supersedes, and records the
-# artefacts that later runs are judged against: the reference score
-# distribution, the reference AUC, and the training support behind every factor
-# level the model can encounter.
+# artefacts later runs are compared against: the reference score distribution,
+# the reference AUC, and the training support behind every factor level the
+# model can encounter.
 #
-# The model itself is a main-effects logistic regression. The specification is
-# deliberately conventional. The purpose of this repository is the control
-# layer that surrounds a scoring run, not the estimator inside it.
+# The estimator is a main-effects logistic regression. The specification is
+# conventional; the subject of this repository is the control layer around a
+# scoring run rather than the estimator.
 # ==============================================================================
 
 #' Fit current and previous model versions and store reference artefacts

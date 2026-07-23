@@ -3,8 +3,8 @@
 # ==============================================================================
 # Every dataset entering the pipeline is checked against the contract declared
 # in run_config.yml before anything is fitted or scored. The contract states
-# what the upstream team has agreed to deliver; a breach is an upstream defect
-# and is reported as such rather than repaired in place.
+# what the upstream team has agreed to deliver. A breach is reported to
+# upstream rather than repaired in place.
 # ==============================================================================
 
 #' Check a dataset against the declared input contract

@@ -140,8 +140,8 @@ footer a{color:var(--teal)}
   <div class="wrap">
     <p class="eyebrow">R &middot; scoring pipeline &middot; automated reporting</p>
     <h1>r-scoring-pipeline</h1>
-    <p class="thesis">A model run is not finished when the scores exist. It is finished when someone has established that the scores are fit to send.</p>
-    <p class="lede">A parameterised R pipeline that scores a prepared client cohort, runs eight automated checks against the scoring output, and writes a client-ready PowerPoint deck, an Excel workbook and a run manifest. When a check fails, it writes an escalation note to the senior analyst instead of a client deliverable.</p>
+    <p class="thesis">A parameterised R pipeline that scores a prepared client cohort, runs eight automated checks against the scoring output, and writes a client-ready PowerPoint deck, an Excel workbook and a run manifest.</p>
+    <p class="lede">Release is gated on the checks. When a check fails, the pipeline writes an escalation note to the senior analyst instead of a client deliverable.</p>
     <div class="links">
       <a class="btn primary" href="https://github.com/drfittri/r-scoring-pipeline">Source on GitHub</a>
       <a class="btn" href="assets/deck-cohort-A.pdf">The generated deck (PDF)</a>
@@ -154,29 +154,29 @@ footer a{color:var(--teal)}
 <section id="deliverable">
   <div class="wrap">
     <h2>The deliverable</h2>
-    <p class="sub">Eleven slides, written by <code>R/06_report_pptx.R</code> from the scoring output. No number, table or figure in the deck was typed by a person, so the deck cannot state something the run did not produce.</p>
+    <p class="sub">Eleven slides, written by <code>R/06_report_pptx.R</code> from the scoring output. Every number, table and figure is injected from the run; no slide content is entered manually.</p>
 
     <figure>
       <img src="assets/slide-02.png" alt="Executive summary slide showing cohort size, mean predicted risk, the contact list and the quality-control status">
-      <figcaption>Every figure on this slide is injected from the run, including the sentence reporting how many checks cleared.</figcaption>
+      <figcaption>Every figure on this slide, including the count of checks cleared, is generated from the run.</figcaption>
     </figure>
 
     <figure>
       <img src="assets/slide-08.png" alt="Quality control slide listing eight checks with pass, warn and fail verdicts, the observed statistic and the release criterion">
-      <figcaption>The quality-control table travels inside the client deck rather than beside it. A reader who sees the recommendation also sees the checks that cleared it, the statistic behind each verdict, and the one check carrying a review flag.</figcaption>
+      <figcaption>The quality-control table is included in the client deck rather than supplied separately, so the recommendation, the statistic behind each verdict and any review flag are read together.</figcaption>
     </figure>
 
     <figure>
       <img src="assets/slide-05.png" alt="Risk tier chart with the top three tiers highlighted as the recommended contact list, beside a table of tier volumes and mean risk">
-      <figcaption>Tier boundaries are fixed on the reference distribution rather than recomputed within each cohort, so a tier carries the same meaning between runs and month-on-month comparison remains valid.</figcaption>
+      <figcaption>Tier boundaries are fixed on the reference distribution rather than recomputed within each cohort, so tier definitions are stable between runs and month-on-month comparison remains valid.</figcaption>
     </figure>
   </div>
 </section>
 
 <section id="pipeline">
   <div class="wrap">
-    <h2>Where the checks sit</h2>
-    <p class="sub">The quality-control step sits between the scores and the deliverable, not after it.</p>
+    <h2>Position of the checks in the run</h2>
+    <p class="sub">Quality control runs between scoring and deliverable generation.</p>
 
 <div class="flow">contract  ->  fit  ->  score  ->  <b>QUALITY CONTROL</b>  ->  <b>gate</b>
                                                         |
@@ -185,14 +185,14 @@ footer a{color:var(--teal)}
                                   deck, workbook,             escalation note,
                                     QC report, manifest        QC report, manifest</div>
 
-    <p>A run that fails cannot produce a client deck, because the deck is written on the far side of the gate. The process exits 0 on a released run and 1 on a held one, so a scheduler treats a held run as a failed job rather than a completed one.</p>
+    <p>A run that fails a pre-handoff check does not reach the deck-writing step. The process exits 0 on a released run and 1 on a held one, so a scheduler registers a held run as a failed job.</p>
   </div>
 </section>
 
 <section id="checks">
   <div class="wrap">
     <h2>The eight checks</h2>
-    <p class="sub">The checks separate into two families, and the distinction is what allows the framework to run in production. Calibration and discrimination are the checks an analyst reaches for first, and neither is computable at the moment a cohort is scored, because the outcome has not happened yet.</p>
+    <p class="sub">The checks separate into two families according to whether they require realised outcomes. Calibration and discrimination do, and are therefore not computable at the moment a cohort is scored.</p>
 
     <h3>Pre-handoff: executable without outcomes, and gating release</h3>
     <div class="scroll">
@@ -220,16 +220,16 @@ footer a{color:var(--teal)}
     </table>
     </div>
 
-    <p>Thresholds are declared in <code>config/run_config.yml</code> rather than embedded in the code, and the configuration digest is recorded in the manifest, so a threshold cannot be moved between runs without leaving a trace. The population stability bands follow the operational reading conventional in scorecard work: below 0.10 stable, 0.10 to 0.25 warranting review, above 0.25 warranting investigation before release.</p>
+    <p>Thresholds are declared in <code>config/run_config.yml</code> rather than embedded in the code, and the configuration digest is recorded in the manifest, so a threshold change between runs is detectable. The population stability bands follow the operational reading conventional in scorecard work: below 0.10 stable, 0.10 to 0.25 warranting review, above 0.25 warranting investigation before release.</p>
   </div>
 </section>
 
 <section id="fault">
   <div class="wrap">
-    <h2>The caught fault</h2>
+    <h2>Detection of an upstream fault</h2>
     <p class="sub">Two cohorts ship with the repository. Cohort A is clean. Cohort B carries a realistic upstream defect, introduced in the cohort-construction script and documented nowhere else: a billing-system migration has relabelled a subset of month-to-month accounts as two-year contracts.</p>
 
-    <p>Contract type is the strongest single predictor in this model, so the recode lowers predicted risk while leaving realised churn untouched. The quality-control module has no knowledge of the fault and must detect it from the scoring output alone.</p>
+    <p>Contract type is the strongest single predictor in this model, so the recode lowers predicted risk while leaving realised churn unchanged. The quality-control module has no knowledge of the fault and detects it from the scoring output alone.</p>
 
 <pre><code>$ Rscript run_pipeline.R --cohort B
 
@@ -245,7 +245,7 @@ footer a{color:var(--teal)}
 [5/6] release gate CLOSED, no client deliverable written
       escalation outputs/escalations/churn_propensity-B-...-escalation.txt</code></pre>
 
-    <p>Per-feature stability locates the movement rather than only announcing it. The escalation note reports where it sits:</p>
+    <p>Per-feature stability identifies which predictor moved. The escalation note reports the level composition:</p>
 
 <pre><code>Composition of Contract, reference against cohort:
 
@@ -255,12 +255,12 @@ footer a{color:var(--teal)}
   One year                        20.8%        20.3%          0.000</code></pre>
 
     <div class="note">
-      <span class="t">What the note claims, and what it does not</span>
-      <p>A movement of this size is consistent with a genuine shift in the customer base, with a change in how the source system records the field, or with a defect in the extract. The scoring output cannot separate those three, and the note says so rather than asserting a diagnosis it cannot support. It then proposes reconciliation against the source system, which is the test that can separate them.</p>
+      <span class="t">Interpretation stated in the note</span>
+      <p>A movement of this size is consistent with a genuine shift in the customer base, a change in how the source system records the field, or a defect in the extract. The scoring output cannot distinguish these three. The note reports that limitation and proposes reconciliation against the source system as the next step.</p>
     </div>
 
-    <h3>What the fault would have cost</h3>
-    <p>The repository also carries the same 1,407 customers with the contract field as it should have arrived. Nothing else differs, so the comparison is controlled. That file is not available to the pipeline at scoring time and plays no part in detection; it exists to quantify the consequence of shipping a run the gate would have stopped.</p>
+    <h3>Effect of the fault on the deliverable</h3>
+    <p>The repository also carries the same 1,407 customers with the contract field as it should have arrived. Nothing else differs between the two files, so the comparison is controlled. The corrected file is not available to the pipeline at scoring time and plays no part in detection; it is used only to quantify the consequence of releasing a run the gate would have stopped.</p>
 
     <div class="scroll">
     <table>
@@ -276,19 +276,19 @@ footer a{color:var(--teal)}
     </table>
     </div>
 
-    <p>Discrimination degrades only modestly, which is the point worth noticing: a run judged on AUC alone would have looked acceptable. The damage sits in the calibration and therefore in the contact list, which loses 182 customers, among them 102 who went on to churn.</p>
+    <p>Discrimination degrades by 0.027, so a run assessed on AUC alone would have appeared acceptable. The effect is on calibration and therefore on the contact list, which is 182 customers smaller and omits 102 who went on to churn.</p>
   </div>
 </section>
 
 <section id="manifest">
   <div class="wrap">
     <h2>How a run is documented</h2>
-    <p class="sub">Every run writes a manifest, whether it released or was held. Digests are recorded for the configuration and for every input and output file, so a later claim about which delivery produced which deck is verifiable rather than remembered.</p>
+    <p class="sub">Every run writes a manifest, whether it released or was held. Digests are recorded for the configuration and for every input and output file, so the link between a delivery and the artefacts it produced can be verified after the fact.</p>
 
 <pre><code>{
   "run": {
-    "id": "churn_propensity-A-20260723T121035Z",
-    "timestamp_utc": "2026-07-23 12:10:35 UTC",
+    "id": "churn_propensity-A-20260723T131234Z",
+    "timestamp_utc": "2026-07-23 13:12:34 UTC",
     "status": "released",
     "analyst": "M. F. F. Fauzi",
     "awaiting_review_by": "Senior Analyst (pending sign-off)"
@@ -313,7 +313,7 @@ footer a{color:var(--teal)}
   }
 }</code></pre>
 
-    <p>The written procedure an analyst follows to execute a run, quality-check it and hand it off is at <a href="https://github.com/drfittri/r-scoring-pipeline/blob/main/docs/SOP.md">docs/SOP.md</a>. It states, among other things, that a threshold is never adjusted to clear a gate after the verdict has been seen, and that a deck is never edited by hand, because an edited deck no longer matches its manifest.</p>
+    <p>The written procedure an analyst follows to execute a run, quality-check it and hand it off is at <a href="https://github.com/drfittri/r-scoring-pipeline/blob/main/docs/SOP.md">docs/SOP.md</a>. It specifies that thresholds are not adjusted after a verdict has been seen, and that decks are not edited by hand, since an edited deck no longer corresponds to its manifest.</p>
   </div>
 </section>
 
@@ -332,10 +332,10 @@ Rscript run_pipeline.R --cohort A --backtest  # once outcomes have matured</code
   <div class="wrap">
     <h2>Scope and limitations</h2>
     <ul>
-      <li>The estimator is a main-effects logistic regression. The specification is deliberately conventional; the subject of this repository is the control layer around a scoring run, not the model inside it.</li>
+      <li>The estimator is a main-effects logistic regression. The specification is conventional; the subject of this repository is the control layer around a scoring run rather than the model itself.</li>
       <li>The data is the public IBM Telco customer churn extract, treated as a delivery arriving from an upstream team. Cleaning is upstream's responsibility and is not performed here.</li>
-      <li>Cohort B's fault is synthetic and its mechanism is known to the author. That the checks detect it is evidence the checks are correctly specified against a fault of this kind, not evidence that they detect faults in general.</li>
-      <li>Hosmer and Lemeshow gains power with sample size and will reject on differences too small to matter operationally. On cohort A it rejects at p = 0.006 against a mean calibration gap of 2.2 percentage points, while discrimination is maintained at an AUC of 0.847. The verdict is reported as it stands, with the statistic beside it, so a reviewer can judge the size of the departure rather than only its significance.</li>
+      <li>Cohort B's fault is synthetic and its mechanism was chosen by the author. Detection demonstrates that the checks are correctly specified against a fault of this kind; it does not establish general fault detection.</li>
+      <li>The Hosmer and Lemeshow test gains power with sample size and can reject on differences too small to matter operationally. On cohort A it rejects at p = 0.006 against a mean calibration gap of 2.2 percentage points, with discrimination maintained at an AUC of 0.847. The verdict is reported unchanged, with the statistic and the gap alongside it.</li>
     </ul>
   </div>
 </section>

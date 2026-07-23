@@ -1,7 +1,5 @@
 # r-scoring-pipeline
 
-**A model run is not finished when the scores exist. It is finished when someone has established that the scores are fit to send.**
-
 A parameterised R pipeline that scores a prepared client cohort, runs eight automated checks against the scoring output, and writes a client-ready PowerPoint deck, an Excel workbook and a run manifest. When a check fails, the pipeline writes an escalation note to the senior analyst instead of a client deliverable.
 
 **[Read the project page](https://drfittri.github.io/r-scoring-pipeline/)** &middot; [released-run QC report](https://drfittri.github.io/r-scoring-pipeline/qc-cohort-A.html) &middot; [held-run QC report](https://drfittri.github.io/r-scoring-pipeline/qc-cohort-B.html) &middot; [generated deck (PDF)](https://drfittri.github.io/r-scoring-pipeline/assets/deck-cohort-A.pdf)
@@ -10,13 +8,13 @@ A parameterised R pipeline that scores a prepared client cohort, runs eight auto
 
 ## The deliverable
 
-Eleven slides, produced by [`R/06_report_pptx.R`](R/06_report_pptx.R) from the scoring output. No number, table or figure in the deck was typed by a person, so the deck cannot state something the run did not produce.
+Eleven slides, produced by [`R/06_report_pptx.R`](R/06_report_pptx.R) from the scoring output. Every number, table and figure is injected from the run; no slide content is entered manually.
 
 ![Executive summary slide](docs/assets/slide-02.png)
 
 ![Quality control slide](docs/assets/slide-08.png)
 
-The quality-control slide travels inside the client deck rather than beside it. A reader who sees the recommendation also sees the checks that cleared it, and the one check carrying a review flag.
+The quality-control table is included in the client deck rather than supplied separately, so the recommendation and the checks behind it are read together.
 
 ---
 
@@ -31,19 +29,19 @@ contract  ->  fit  ->  score  ->  QUALITY CONTROL  ->  gate
                                     QC report, manifest        QC report, manifest
 ```
 
-The quality-control step sits between the scores and the deliverable, not after it. A run that fails cannot produce a client deck, because the deck is written on the far side of the gate.
+Quality control runs between scoring and deliverable generation. A run that fails a pre-handoff check does not reach the deck-writing step.
 
 | Module | Responsibility |
 |---|---|
-| [`R/00_contract.R`](R/00_contract.R) | Checks the delivery against the input contract declared in the config: required columns, unique key, numeric ranges, permitted factor levels, missingness. A breach is reported as an upstream defect, not repaired in place. |
+| [`R/00_contract.R`](R/00_contract.R) | Checks the delivery against the input contract declared in the config: required columns, unique key, numeric ranges, permitted factor levels, missingness. A breach is reported to upstream rather than repaired in place. |
 | [`R/01_prep.R`](R/01_prep.R) | Type and level harmonisation, with the row count asserted through the step. Imposes the training frame's factor coding so a cohort missing a level is still scored under the model's own coding. |
 | [`R/02_fit.R`](R/02_fit.R) | Fits the current and superseded model versions, and records the reference score distribution, reference AUC and per-level training support that later runs are judged against. |
-| [`R/03_score.R`](R/03_score.R) | Scores the cohort under both versions and assigns risk tiers on boundaries fixed by the reference distribution, so a tier means the same thing between runs. |
+| [`R/03_score.R`](R/03_score.R) | Scores the cohort under both versions and assigns risk tiers on boundaries fixed by the reference distribution, so tier definitions are stable between runs. |
 | [`R/04_qc_scores.R`](R/04_qc_scores.R) | The eight checks. |
 | [`R/05_figures.R`](R/05_figures.R) | Every figure that reaches the deck. |
 | [`R/06_report_pptx.R`](R/06_report_pptx.R) | The client deck. |
-| [`R/07_report_xlsx.R`](R/07_report_xlsx.R) | The scored workbook, carrying the QC verdict in the same file so the scores are not read apart from the checks that cleared them. |
-| [`R/08_escalation.R`](R/08_escalation.R) | What is written instead of a deliverable when the gate closes. |
+| [`R/07_report_xlsx.R`](R/07_report_xlsx.R) | The scored workbook, with the QC verdict included as a worksheet in the same file. |
+| [`R/08_escalation.R`](R/08_escalation.R) | The note written instead of a deliverable when the gate closes. |
 | [`R/09_qc_report.R`](R/09_qc_report.R) | Standalone HTML QC report, written on every run including a held one. |
 | [`R/99_manifest.R`](R/99_manifest.R) | The run manifest. |
 
@@ -51,7 +49,7 @@ The quality-control step sits between the scores and the deliverable, not after 
 
 ## The eight checks
 
-The checks separate into two families, and the distinction is the reason the framework runs in production. Calibration and discrimination are the checks an analyst reaches for first, and neither is computable at the moment a cohort is scored, because the outcome has not happened yet.
+The checks separate into two families according to whether they require realised outcomes. Calibration and discrimination do, and are therefore not computable at the moment a cohort is scored.
 
 **Pre-handoff.** Executable at scoring time without outcomes. These gate release.
 
@@ -75,7 +73,7 @@ Thresholds are declared in [`config/run_config.yml`](config/run_config.yml), not
 
 ---
 
-## The caught fault
+## Detection of an upstream fault
 
 Two cohorts ship with the repository. Cohort A is clean. Cohort B carries a realistic upstream defect, introduced in [`data-raw/00_make_cohorts.R`](data-raw/00_make_cohorts.R) and documented nowhere else: a billing-system migration has relabelled a subset of month-to-month accounts as two-year contracts. Contract type is the strongest single predictor in this model, so the recode lowers predicted risk while leaving realised churn untouched.
 
@@ -108,11 +106,11 @@ Composition of Contract, reference against cohort:
   One year                        20.8%        20.3%          0.000
 ```
 
-The note states what the scoring output does and does not establish. A movement of this size is consistent with a genuine shift in the customer base, with a change in how the source system records the field, or with a defect in the extract. The scoring output cannot separate those, and the note says so rather than asserting a diagnosis, then proposes reconciliation against the source system as the test that can.
+The note reports what the checks show and what they do not. A movement of this size is consistent with a genuine shift in the customer base, a change in how the source system records the field, or a defect in the extract. The scoring output cannot distinguish these, and the note proposes reconciliation against the source system as the next step.
 
-### What the fault would have cost
+### Effect of the fault on the deliverable
 
-The repository also carries the same 1,407 customers with the contract field as it should have arrived. Nothing else differs, so the comparison is controlled. This file is not available to the pipeline at scoring time and plays no part in detection; it exists to quantify the consequence of shipping a run that the gate would have stopped.
+The repository also carries the same 1,407 customers with the contract field as it should have arrived. Nothing else differs between the two files, so the comparison is controlled. The corrected file is not available to the pipeline at scoring time and plays no part in detection; it is used only to quantify the consequence of releasing a run the gate would have stopped.
 
 | | Delivered as corrected | Delivered with the fault |
 |---|---|---|
@@ -123,19 +121,19 @@ The repository also carries the same 1,407 customers with the contract field as 
 | Customers on the contact list | 424 | 242 |
 | Realised churners on that list | 253 of 372 (68.0%) | 151 of 372 (40.6%) |
 
-Discrimination degrades only modestly, which is the point worth noticing: a run judged on AUC alone would have looked acceptable. The damage sits in the calibration and therefore in the contact list, which loses 182 customers, among them 102 who went on to churn.
+Discrimination degrades by 0.027, so a run assessed on AUC alone would have appeared acceptable. The effect is on calibration and therefore on the contact list, which is 182 customers smaller and omits 102 who went on to churn.
 
 ---
 
 ## How a run is documented
 
-Every run writes a manifest, whether it released or was held. Digests are recorded for the configuration and for every input and output file, so a later claim about which delivery produced which deck is verifiable rather than remembered.
+Every run writes a manifest, whether it released or was held. Digests are recorded for the configuration and for every input and output file, so the link between a delivery and the artefacts it produced can be verified after the fact.
 
 ```json
 {
   "run": {
-    "id": "churn_propensity-A-20260723T121035Z",
-    "timestamp_utc": "2026-07-23 12:10:35 UTC",
+    "id": "churn_propensity-A-20260723T131234Z",
+    "timestamp_utc": "2026-07-23 13:12:34 UTC",
     "status": "released",
     "analyst": "M. F. F. Fauzi",
     "awaiting_review_by": "Senior Analyst (pending sign-off)"
@@ -172,7 +170,7 @@ Rscript run_pipeline.R --cohort B           # faulted delivery, gate closes
 Rscript run_pipeline.R --cohort A --backtest  # once outcomes have matured
 ```
 
-The process exits 0 on a released run and 1 on a held one, so a scheduler treats a held run as a failed job rather than a completed one.
+The process exits 0 on a released run and 1 on a held one, so a scheduler registers a held run as a failed job.
 
 Requires R 4.3 or later and `tidyverse`, `officer`, `flextable`, `openxlsx`, `pROC`, `yaml`, `digest`, `jsonlite`, `broom`, `scales`.
 
@@ -182,10 +180,10 @@ Requires R 4.3 or later and `tidyverse`, `officer`, `flextable`, `openxlsx`, `pR
 
 ## Scope and limitations
 
-- The estimator is a main-effects logistic regression. The specification is deliberately conventional; the subject of the repository is the control layer around a scoring run, not the model inside it.
+- The estimator is a main-effects logistic regression. The specification is conventional; the subject of the repository is the control layer around a scoring run rather than the model itself.
 - The data is the public IBM Telco customer churn extract, treated as a delivery arriving from an upstream team. Cleaning is upstream's responsibility and is not performed here.
-- Cohort B's fault is synthetic and its mechanism is known to the author. That the checks detect it is evidence the checks are correctly specified against a fault of this kind, not evidence that they detect faults in general.
-- Hosmer and Lemeshow gains power with sample size and will reject on differences too small to matter operationally. On cohort A it rejects at p = 0.006 against a mean calibration gap of 2.2 percentage points, and discrimination is maintained. The verdict is reported as it stands, with the statistic beside it, so a reviewer can judge the size of the departure rather than only its significance.
+- Cohort B's fault is synthetic and its mechanism was chosen by the author. Detection demonstrates that the checks are correctly specified against a fault of this kind; it does not establish general fault detection.
+- The Hosmer and Lemeshow test gains power with sample size and can reject on differences too small to matter operationally. On cohort A it rejects at p = 0.006 against a mean calibration gap of 2.2 percentage points, with discrimination maintained. The verdict is reported unchanged, with the statistic and the gap alongside it.
 
 ---
 

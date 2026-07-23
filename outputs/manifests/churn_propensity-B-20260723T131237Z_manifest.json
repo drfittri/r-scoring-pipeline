@@ -1,7 +1,7 @@
 {
   "run": {
-    "id": "churn_propensity-B-20260723T121039Z",
-    "timestamp_utc": "2026-07-23 12:10:39 UTC",
+    "id": "churn_propensity-B-20260723T131237Z",
+    "timestamp_utc": "2026-07-23 13:12:37 UTC",
     "status": "held",
     "analyst": "M. F. F. Fauzi",
     "awaiting_review_by": "Senior Analyst (pending sign-off)"
@@ -168,13 +168,13 @@
     "workbook": null,
     "qc_report": {
       "artefact": "qc_report",
-      "path": "outputs/qc/churn_propensity-B-20260723T121039Z_qc.html",
-      "sha256_16": "c8a5f9667ae9dff0"
+      "path": "outputs/qc/churn_propensity-B-20260723T131237Z_qc.html",
+      "sha256_16": "c2e10b423fe59764"
     },
     "escalation": {
       "artefact": "escalation",
-      "path": "outputs/escalations/churn_propensity-B-20260723T121039Z_escalation.txt",
-      "sha256_16": "d38b2eb605cce692"
+      "path": "outputs/escalations/churn_propensity-B-20260723T131237Z_escalation.txt",
+      "sha256_16": "5b14219b5f29b7ed"
     },
     "manifest": null
   },

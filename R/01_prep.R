@@ -1,10 +1,9 @@
 # ==============================================================================
 # 01_prep.R  PREPARATION OF AN ALREADY-PREPARED DELIVERY
 # ==============================================================================
-# Upstream owns cleaning. This module does only what a scoring run must do to
-# make a delivery model-ready, and it asserts that nothing was lost doing it.
-# Any transformation that would alter a record's meaning belongs upstream, not
-# here.
+# Cleaning is upstream's responsibility. This module performs only the type and
+# level harmonisation a scoring run requires, and asserts that the row count is
+# preserved. Transformations that alter a record's meaning belong upstream.
 # ==============================================================================
 
 #' Type and level harmonisation for scoring

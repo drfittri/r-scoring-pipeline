@@ -1,25 +1,20 @@
 # ==============================================================================
 # 04_qc_scores.R  QUALITY CONTROL OF THE SCORING OUTPUT
 # ==============================================================================
-# The module this repository exists for.
-#
-# A scoring run produces numbers whether or not those numbers are fit to send.
-# The checks below interrogate the scoring output itself and return an explicit
-# PASS, WARN or FAIL with the statistic behind the verdict, so that the
-# decision to release or to escalate is recorded rather than assumed.
+# Checks run against the scoring output. Each returns PASS, WARN or FAIL with
+# the statistic behind the verdict, so the decision to release or escalate is
+# recorded with its basis.
 #
 # The checks fall into two families:
 #
 #   pre-handoff   executable at scoring time, when the outcome is not yet known.
 #                 These gate release of the client deliverable.
 #   back-test     require realised outcomes and therefore run only once the
-#                 observation window has matured. They are reported for the
-#                 preceding cohort, and they gate the model, not the delivery.
+#                 observation window has matured. They report on the model
+#                 rather than on the delivery.
 #
-# Separating the families matters. Calibration and discrimination are the
-# checks an analyst reaches for first, and neither is computable at the moment
-# a cohort is scored. A control framework that assumes otherwise cannot be run
-# in production.
+# Calibration and discrimination are back-test checks because neither is
+# computable at the moment a cohort is scored.
 # ==============================================================================
 
 # ---- helpers ----------------------------------------------------------------

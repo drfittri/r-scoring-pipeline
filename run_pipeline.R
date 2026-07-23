@@ -8,7 +8,7 @@
 #   Rscript run_pipeline.R --cohort A --backtest       # outcomes have matured
 #   Rscript run_pipeline.R --config config/run_config.yml --cohort A
 #
-# Order of operations, which is the point of the file:
+# Order of operations:
 #
 #   contract  ->  fit  ->  score  ->  QUALITY CONTROL  ->  gate
 #                                                            |
@@ -17,9 +17,8 @@
 #                                     deck, workbook, QC report    escalation note,
 #                                                                    QC report
 #
-# The quality-control step sits between the scores and the deliverable, not
-# after it. A run that fails cannot produce a client deck, because the deck is
-# written on the far side of the gate.
+# Quality control runs between scoring and deliverable generation. A run that
+# fails a pre-handoff check does not reach the deck-writing step.
 # ==============================================================================
 
 suppressPackageStartupMessages({
@@ -142,7 +141,7 @@ for (i in seq_len(nrow(qc$verdict))) {
 }
 cat("\n")
 
-# ---- run-level narrative values, all derived, none typed --------------------
+# ---- run-level values used in the deck text, all derived from the run -------
 
 feat  <- qc$detail$feature_psi
 worst <- feat[1, ]
@@ -183,13 +182,13 @@ run$recommendations <- c(
           cfg$scoring$risk_tiers - cfg$scoring$action_tiers + 1, cfg$scoring$risk_tiers,
           percent(sum(s$score[s$flagged]) / sum(s$score), accuracy = 0.1),
           percent(mean(s$flagged), accuracy = 0.1)),
-  "Treat the tier, not the individual probability, as the unit of action. Tier boundaries are fixed on the reference distribution and are stable between runs; a single customer's probability is not.",
+  "Use the tier as the unit of action. Tier boundaries are fixed on the reference distribution and are stable between runs; an individual predicted probability is not.",
   sprintf("Retain the run identifier %s against any campaign built on this list, so that outcome can later be attributed to the model version that produced it.",
           run$run_id),
   "Rerun on the next delivery rather than reusing this list. Predicted risk is conditional on the inputs as they stood at extraction."
 )
 run$caveats <- c(
-  "The model ranks; it does not establish that a listed customer will churn, and it carries no causal claim about the predictors shown.",
+  "The model ranks customers by predicted risk. It does not establish that a listed customer will churn, and the associations shown are not causal estimates.",
   sprintf("The cohort's input distribution has moved from the training frame by a score PSI of %.3f, with the largest movement in %s. %s.",
           psi_score, worst$variable, run$psi_reading),
   if (is.null(qc$detail$calibration)) {
@@ -198,7 +197,7 @@ run$caveats <- c(
     sprintf("Calibration and discrimination reported here are measured on matured outcomes for this cohort (Hosmer and Lemeshow p = %.4f).",
             qc$detail$hosmer_lemeshow$p_value)
   },
-  "This deck has not yet been reviewed. It is released to the senior analyst, not to the client."
+  "This deck has not been reviewed. It is released to the senior analyst pending sign-off."
 )
 
 # ---- 4. the gate ------------------------------------------------------------

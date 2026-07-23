@@ -1,7 +1,7 @@
 {
   "run": {
-    "id": "churn_propensity-A-20260723T121035Z",
-    "timestamp_utc": "2026-07-23 12:10:35 UTC",
+    "id": "churn_propensity-A-20260723T131234Z",
+    "timestamp_utc": "2026-07-23 13:12:34 UTC",
     "status": "released",
     "analyst": "M. F. F. Fauzi",
     "awaiting_review_by": "Senior Analyst (pending sign-off)"
@@ -187,18 +187,18 @@
   "outputs": {
     "deck": {
       "artefact": "deck",
-      "path": "outputs/decks/churn_propensity-A-20260723T121035Z_deck.pptx",
-      "sha256_16": "93593d641e41bcfb"
+      "path": "outputs/decks/churn_propensity-A-20260723T131234Z_deck.pptx",
+      "sha256_16": "3301dc21fa9ea956"
     },
     "workbook": {
       "artefact": "workbook",
-      "path": "outputs/workbooks/churn_propensity-A-20260723T121035Z_scores.xlsx",
-      "sha256_16": "9f2058d2203ffcd5"
+      "path": "outputs/workbooks/churn_propensity-A-20260723T131234Z_scores.xlsx",
+      "sha256_16": "6e9192904d0ff91f"
     },
     "qc_report": {
       "artefact": "qc_report",
-      "path": "outputs/qc/churn_propensity-A-20260723T121035Z_qc.html",
-      "sha256_16": "552f9713c77fe181"
+      "path": "outputs/qc/churn_propensity-A-20260723T131234Z_qc.html",
+      "sha256_16": "08aa74ee10a1b4a9"
     },
     "escalation": null,
     "manifest": null

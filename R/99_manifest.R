@@ -1,14 +1,12 @@
 # ==============================================================================
 # 99_manifest.R  RUN MANIFEST
 # ==============================================================================
-# One record per run, written whether the run released or was held. The
-# manifest is the answer to the question a reviewer or an auditor asks six
-# months later: what was run, on what data, under which parameters, with what
-# result, and can it be reproduced.
+# One record per run, written whether the run released or was held. Records
+# what was run, on what data, under which parameters, and with what result.
 #
 # Digests are recorded for the configuration and for every input and output
-# file, so that a later claim about which file produced which deck is
-# verifiable rather than remembered.
+# file, so the link between a delivery and the artefacts it produced can be
+# verified after the fact.
 # ==============================================================================
 
 file_digest <- function(path) {

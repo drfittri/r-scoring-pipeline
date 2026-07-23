@@ -2,8 +2,8 @@
 # 05_figures.R  FIGURES
 # ==============================================================================
 # Every figure that reaches the client deck is produced here from the scoring
-# output. No chart is drawn by hand and none is edited after generation, so the
-# deck cannot drift away from the run that produced it.
+# output. Charts are not drawn or edited by hand, so the deck stays consistent
+# with the run that produced it.
 # ==============================================================================
 
 pal <- list(
@@ -53,11 +53,7 @@ fig_score_distribution <- function(scored, fitted, cfg, path) {
     ggplot2::scale_fill_manual(values = c(pal$grey, pal$teal)) +
     ggplot2::scale_colour_manual(values = c(pal$grey, pal$teal)) +
     ggplot2::scale_x_continuous(labels = scales::percent_format(accuracy = 1)) +
-    ggplot2::labs(
-      title = "Predicted churn risk, cohort against reference",
-      subtitle = "The reference is the training holdout the model was validated on",
-      x = "Predicted probability of churn", y = "Density"
-    ) +
+    ggplot2::labs(x = "Predicted probability of churn", y = "Density") +
     theme_run()
   save_fig(p, path)
 }
@@ -79,9 +75,8 @@ fig_risk_tiers <- function(scored, cfg, path) {
                                           "Monitor only" = pal$teal_l)) +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0, 0.16))) +
     ggplot2::labs(
-      title = "Scored population by risk tier",
-      subtitle = "Tier boundaries are fixed on the reference distribution, so tiers carry the same meaning month to month. Labels give mean predicted risk.",
-      x = "Risk tier (10 = highest predicted risk)", y = "Customers"
+      x = "Risk tier (10 = highest predicted risk)", y = "Customers",
+      caption = "Tier boundaries fixed on the reference distribution. Labels give mean predicted risk."
     ) +
     theme_run()
   save_fig(p, path)
@@ -118,11 +113,7 @@ fig_drivers <- function(fitted, path, top_n = 10) {
     ggplot2::scale_colour_manual(values = c("Raises churn risk" = pal$amber,
                                             "Lowers churn risk" = pal$teal)) +
     ggplot2::scale_x_log10() +
-    ggplot2::labs(
-      title = "What moves the score",
-      subtitle = "Adjusted odds ratios with 95% confidence intervals. Values right of 1 raise predicted churn risk.",
-      x = "Odds ratio (log scale)", y = NULL
-    ) +
+    ggplot2::labs(x = "Odds ratio (log scale)", y = NULL) +
     theme_run()
   save_fig(p, path, h = 5.0)
 }
@@ -140,10 +131,9 @@ fig_feature_psi <- function(qc, cfg, path) {
     ggplot2::scale_fill_manual(values = c(PASS = pal$teal_l, WARN = pal$warn, FAIL = pal$fail),
                                drop = FALSE) +
     ggplot2::labs(
-      title = "Movement in the input distribution since training",
-      subtitle = sprintf("Population stability index by predictor. Dashed lines mark the review threshold at %.2f and the investigation threshold at %.2f.",
-                         cfg$qc$psi_warn, cfg$qc$psi_fail),
-      x = "Population stability index", y = NULL
+      x = "Population stability index", y = NULL,
+      caption = sprintf("Dashed lines mark the review threshold at %.2f and the investigation threshold at %.2f.",
+                        cfg$qc$psi_warn, cfg$qc$psi_fail)
     ) +
     theme_run()
   save_fig(p, path)
@@ -164,7 +154,7 @@ fig_calibration <- function(qc, path) {
                                 limits = c(0, NA)) +
     ggplot2::labs(
       title = "Calibration by decile of predicted risk",
-      subtitle = "Points on the dashed line indicate predicted risk matching realised churn",
+      subtitle = "Points on the dashed line indicate predicted risk equal to realised churn",
       x = "Mean predicted risk", y = "Realised churn rate"
     ) +
     theme_run()
