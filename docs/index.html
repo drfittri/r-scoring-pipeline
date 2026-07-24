@@ -151,6 +151,50 @@ footer a{color:var(--teal)}
   </div>
 </header>
 
+<section id="basis">
+  <div class="wrap">
+    <h2>What is real here and what is not</h2>
+    <p class="sub">This is a portfolio project, not client work. The workflow is complete and runs end to end, so the artefacts it produces can be opened and read.</p>
+
+    <div class="note">
+      <span class="t">The scenario is invented</span>
+      <p>Northgate Communications is not a real company. The monthly engagement, the model version history in which 1.1.0 supersedes 1.0.0, the upstream team delivering the cohorts and the senior analyst addressed in the escalation note are invented on the same basis. The defect in cohort B was introduced by the author in the cohort-construction script.</p>
+    </div>
+
+    <p>The data is real and so are the results. The records are the public IBM Telco customer churn extract, an anonymised sample dataset published for teaching and benchmarking. No record is simulated. Every figure quoted on this page and in the generated deck is computed by the code in the repository from that extract, and is reproduced by running the pipeline.</p>
+  </div>
+</section>
+
+<section id="data">
+  <div class="wrap">
+    <h2>The data and the analysis</h2>
+    <p class="sub">7,043 residential telecommunications accounts, one row per customer: an identifier, nineteen descriptive fields and a churn flag.</p>
+
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Group</th><th>Fields</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Account</strong></td><td>Tenure in months, contract type (month-to-month, one year, two year), paperless billing, payment method, monthly charges, total charges</td></tr>
+        <tr><td><strong>Services</strong></td><td>Phone, multiple lines, internet service (DSL, fibre, none), online security, online backup, device protection, technical support, streaming television, streaming films</td></tr>
+        <tr><td><strong>Customer</strong></td><td>Gender, senior citizen, partner, dependents</td></tr>
+        <tr><td><strong>Outcome</strong></td><td>Whether the account churned within the observation window. 26.5% did</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p>Eleven records have a tenure of zero and a blank total-charges field. They are new accounts, and are excluded rather than imputed, leaving 7,032. The cohort-construction script splits those into three files that stand in for the artefacts a scoring analyst receives: a training and reference frame of 4,219 records, and two scoring cohorts of 1,406 and 1,407 records. <code>R/02_fit.R</code> holds back a quarter of the training frame, so the model is fitted on 3,164 records and the remaining 1,055 supply the reference score distribution and the validation AUC that later runs are judged against. Realised outcomes are written to separate files; at scoring time the analyst does not hold them, and they mature after the observation window closes.</p>
+
+    <p>The extract is gitignored and not committed. It is IBM's Telco customer churn sample, mirrored on Kaggle as <a href="https://www.kaggle.com/datasets/blastchar/telco-customer-churn">blastchar/telco-customer-churn</a>, and is placed at <code>data-raw/telco.csv</code> to rebuild the cohorts.</p>
+
+    <h3>The question and the estimator</h3>
+    <p>Which accounts are most likely to cancel over the coming window, so that a retention team can be given a contact list of workable size.</p>
+
+    <p>The outcome is binary and the quantity required is a probability per account, so the estimator is a main-effects logistic regression: <code>stats::glm</code>, binomial family, logit link. The specification is declared in <code>config/run_config.yml</code> and carries fourteen terms, of which contract type is the strongest. It discriminates at an AUC of 0.836 on the held-out reference set.</p>
+
+    <p>Each scored account receives a predicted probability and a risk tier, assigned on boundaries fixed by the reference distribution. The top three tiers form the recommended contact list. The deck, the workbook and the checks report on that list and on whether the run that produced it is fit to hand over. The estimator is conventional and is not the subject of this project; the subject is the layer around it, described below.</p>
+  </div>
+</section>
+
 <section id="deliverable">
   <div class="wrap">
     <h2>The deliverable</h2>

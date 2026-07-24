@@ -6,6 +6,45 @@ A parameterised R pipeline that scores a prepared client cohort, runs eight auto
 
 ---
 
+## What is real in this repository and what is not
+
+This is a portfolio project, not client work. The workflow is complete and runs end to end, so the artefacts it produces can be opened and read.
+
+**The scenario is invented.** Northgate Communications is not a real company. The monthly engagement, the model version history in which 1.1.0 supersedes 1.0.0, the upstream team delivering the cohorts and the senior analyst addressed in the escalation note are invented on the same basis. The defect in cohort B was introduced by the author in [`data-raw/00_make_cohorts.R`](data-raw/00_make_cohorts.R).
+
+**The data is real and so are the results.** The records are the public IBM Telco customer churn extract, an anonymised sample dataset published for teaching and benchmarking. No record is simulated. Every figure quoted in this README, on the project page and in the generated deck is computed by the code in this repository from that extract, and is reproduced by running the pipeline.
+
+---
+
+## The data
+
+7,043 residential telecommunications accounts, one row per customer: an identifier, nineteen descriptive fields and a churn flag.
+
+| Group | Fields |
+|---|---|
+| Account | Tenure in months, contract type (month-to-month, one year, two year), paperless billing, payment method, monthly charges, total charges |
+| Services | Phone, multiple lines, internet service (DSL, fibre, none), online security, online backup, device protection, technical support, streaming television, streaming films |
+| Customer | Gender, senior citizen, partner, dependents |
+| Outcome | Whether the account churned within the observation window. 26.5% did |
+
+Eleven records have a tenure of zero and a blank total-charges field. They are new accounts, and are excluded rather than imputed, leaving 7,032. [`data-raw/00_make_cohorts.R`](data-raw/00_make_cohorts.R) splits those into three files that stand in for the artefacts a scoring analyst receives: a training and reference frame of 4,219 records, and two scoring cohorts of 1,406 and 1,407 records. [`R/02_fit.R`](R/02_fit.R) holds back a quarter of the training frame, so the model is fitted on 3,164 records and the remaining 1,055 supply the reference score distribution and the validation AUC that later runs are judged against.
+
+Realised outcomes are written to separate files. At scoring time the analyst does not hold them; they mature after the observation window closes and enable the two back-test checks.
+
+The extract is gitignored and not committed. It is IBM's Telco customer churn sample, mirrored on Kaggle as [`blastchar/telco-customer-churn`](https://www.kaggle.com/datasets/blastchar/telco-customer-churn). Place it at `data-raw/telco.csv` to rebuild the cohorts.
+
+## The analysis
+
+The question is which accounts are most likely to cancel over the coming window, so that a retention team can be given a contact list of workable size.
+
+The outcome is binary and the quantity required is a probability per account, so the estimator is a main-effects logistic regression: `stats::glm`, binomial family, logit link. The specification is declared in [`config/run_config.yml`](config/run_config.yml) and carries fourteen terms, of which contract type is the strongest. It discriminates at an AUC of 0.836 on the held-out reference set.
+
+Each scored account receives a predicted probability and a risk tier, assigned on boundaries fixed by the reference distribution so that tier definitions do not move between runs. The top three tiers form the recommended contact list. The deck, the workbook and the checks report on that list and on whether the run that produced it is fit to hand over.
+
+The estimator is conventional and is not the subject of the repository. The subject is the layer around it: the contract enforced on the delivery, the eight checks run against the scoring output, the gate that decides whether a run reaches the client, and the manifest written on every run.
+
+---
+
 ## The deliverable
 
 Eleven slides, produced by [`R/06_report_pptx.R`](R/06_report_pptx.R) from the scoring output. Every number, table and figure is injected from the run; no slide content is entered manually.
